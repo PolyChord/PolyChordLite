@@ -1,6 +1,8 @@
+import sys
 import numpy as np
 import pytest
 import pypolychord
+import _pypolychord
 from pypolychord.priors import UniformPrior
 
 
@@ -37,3 +39,46 @@ def test_callback_exceptions(tmp_path, name):
     kwargs[name] = callback
     with pytest.raises(RuntimeError, match=f'{name} failed'):
         pypolychord.run(gaussian, 2, **kwargs)
+
+
+def test_callback_refcounts_after_exception(tmp_path):
+    should_fail = [True]
+
+    def like(theta, phi):
+        if should_fail[0]:
+            raise RuntimeError('likelihood failed')
+        return gaussian(theta)
+
+    def prior(cube, theta):
+        theta[:] = 2 * cube - 1
+
+    def dumper(*args):
+        pass
+
+    keep = [like] * 20 + [prior] * 20 + [dumper] * 20
+
+    def run_once(subdir):
+        out = tmp_path / subdir
+        (out / 'clusters').mkdir(parents=True)
+        _pypolychord.run(
+            like, prior, dumper, 2, 0, 50, 10, -1, -1, True, 0, 1e-3,
+            -1e30, -1, 0.0, True, True, True, False, False, False, True,
+            True, True, True, False, 0.36, True, str(out), 'test',
+            [1.0], [2], {}, 1,
+        )
+
+    before = (sys.getrefcount(like), sys.getrefcount(prior),
+              sys.getrefcount(dumper))
+    for i in range(4):
+        with pytest.raises(RuntimeError, match='likelihood failed'):
+            run_once(f'fail_{i}')
+    after_fails = (sys.getrefcount(like), sys.getrefcount(prior),
+                   sys.getrefcount(dumper))
+    assert after_fails == before
+
+    should_fail[0] = False
+    run_once('ok')
+    after_ok = (sys.getrefcount(like), sys.getrefcount(prior),
+                sys.getrefcount(dumper))
+    assert after_ok == tuple(c + 1 for c in before)
+    del keep

@@ -227,7 +227,8 @@ static PyObject *run_pypolychord(PyObject *, PyObject *args)
     try{ run_polychord(loglikelihood, prior, dumper, S); }
     catch (PythonException& e)
     { 
-        Py_DECREF(py_grade_frac);Py_DECREF(py_grade_dims);Py_DECREF(python_loglikelihood);Py_DECREF(python_prior);
+        Py_DECREF(py_grade_frac);Py_DECREF(py_grade_dims);
+        Py_CLEAR(python_loglikelihood);Py_CLEAR(python_prior);Py_CLEAR(python_dumper);
         return NULL; 
     }
 
