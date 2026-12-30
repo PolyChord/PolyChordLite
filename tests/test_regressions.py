@@ -98,3 +98,12 @@ def test_no_leftover_temp_cluster_files(tmp_path):
     pypolychord.run(twin_gaussian, 2, nlive=200, **options(tmp_path))
     clusters = tmp_path / 'clusters'
     assert not list(clusters.glob('*temp*'))
+
+
+def test_stats_sigma_with_constant_derived_parameter(tmp_path):
+    pypolychord.run(lambda theta: (gaussian(theta), [1.]), 2, nDerived=1,
+                    nlive=100, **options(tmp_path))
+    lines = (tmp_path / 'test.stats').read_text().splitlines()
+    start = [line.startswith('Dim No.') for line in lines].index(True) + 1
+    sigmas = [float(line.split()[3]) for line in lines[start:start+2]]
+    np.testing.assert_allclose(sigmas, 0.1, rtol=0.2)
