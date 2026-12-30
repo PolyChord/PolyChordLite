@@ -582,7 +582,7 @@ module read_write_module
                     else
 
                         ! Open the weighted cluster posterior file
-                        open(write_posterior_unit,file=trim(posterior_file(settings,.true.,.true.,i_cluster+RTI%ncluster)))
+                        open(write_posterior_unit,file=trim(posterior_file(settings,.true.,.true.,i_cluster)))
 
                         ! Print out the posterior for the dead clusters
                         do i_post = 1,RTI%nposterior_dead(ordering(i_cluster)-RTI%ncluster)
@@ -936,12 +936,12 @@ module read_write_module
     function variance(RTI,settings) result(var)
         use settings_module, only: program_settings
         use run_time_module, only: run_time_info
-        use utils_module, only: logaddexp,logaddexp_
+        use utils_module, only: logaddexp
         implicit none
         type(run_time_info),    intent(in) :: RTI
         type(program_settings), intent(in) :: settings
 
-        integer i
+        integer i,j
         real(dp), dimension(settings%nDims+settings%nDerived) :: mu,mu_old,x,var,logS
         real(dp) :: logw, logwsum
         mu = 0
@@ -954,7 +954,11 @@ module read_write_module
             mu_old = mu
             logwsum = logaddexp(logwsum,logw)
             mu = mu_old + exp(logw-logwsum)*(x-mu_old)
-            if (all((x-mu_old)*(x-mu)>0)) logS = logaddexp_(logS,logw + log((x-mu_old)*(x-mu)))
+            ! Treat each parameter separately, so that one without variance
+            ! (e.g. a constant derived parameter) does not affect the others
+            do j=1,size(x)
+                if ((x(j)-mu_old(j))*(x(j)-mu(j))>0) logS(j) = logaddexp(logS(j),logw + log((x(j)-mu_old(j))*(x(j)-mu(j))))
+            end do
         end do
         var = exp(logS - logwsum)
 

@@ -73,10 +73,14 @@ void prior(double* cube, double* theta, int nDims)
     if (array_theta==NULL) {Py_DECREF(array_cube); throw PythonException();}
 
     /* Compute theta from the prior */
-    PyObject_CallFunctionObjArgs(python_prior,array_cube,array_theta,NULL);
+    PyObject *result = PyObject_CallFunctionObjArgs(python_prior,array_cube,array_theta,NULL);
 
     /* Garbage collect */
     Py_DECREF(array_theta); Py_DECREF(array_cube);
+
+    /* Propagate any python exception */
+    if (result==NULL) throw PythonException();
+    Py_DECREF(result);
 }
 
 /* Callback to the dumper */
@@ -108,10 +112,14 @@ void dumper(int ndead, int nlive, int npars, double* live, double* dead, double*
     if (py_logZerr==NULL) {Py_DECREF(array_live); Py_DECREF(array_dead); Py_DECREF(array_logweights); Py_DECREF(py_logZ); throw PythonException();}
 
     /* Compute theta from the prior */
-    PyObject_CallFunctionObjArgs(python_dumper,array_live,array_dead,array_logweights,py_logZ,py_logZerr,NULL);
+    PyObject *result = PyObject_CallFunctionObjArgs(python_dumper,array_live,array_dead,array_logweights,py_logZ,py_logZerr,NULL);
 
     /* Garbage collect */
     Py_DECREF(array_live); Py_DECREF(array_dead); Py_DECREF(array_logweights); Py_DECREF(py_logZ); Py_DECREF(py_logZerr);
+
+    /* Propagate any python exception */
+    if (result==NULL) throw PythonException();
+    Py_DECREF(result);
 }
 
 
@@ -219,7 +227,8 @@ static PyObject *run_pypolychord(PyObject *, PyObject *args)
     try{ run_polychord(loglikelihood, prior, dumper, S); }
     catch (PythonException& e)
     { 
-        Py_DECREF(py_grade_frac);Py_DECREF(py_grade_dims);Py_DECREF(python_loglikelihood);Py_DECREF(python_prior);
+        Py_DECREF(py_grade_frac);Py_DECREF(py_grade_dims);
+        Py_CLEAR(python_loglikelihood);Py_CLEAR(python_prior);Py_CLEAR(python_dumper);
         return NULL; 
     }
 

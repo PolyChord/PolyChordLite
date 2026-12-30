@@ -498,8 +498,8 @@ module run_time_module
 
         ! reduce the logweighting of posterior points by a factor proportional to the evidence
         do i_cluster=1,num_new_clusters
-            RTI%equals(settings%pos_l,:RTI%nequals(new_target(i_cluster)),new_target(i_cluster)) = RTI%equals(settings%pos_l,:RTI%nequals(new_target(i_cluster)),new_target(i_cluster)) + RTI%logZp(new_target(i_cluster)) -logZp
-            RTI%posterior(settings%pos_l,:RTI%nposterior(new_target(i_cluster)),new_target(i_cluster)) = RTI%posterior(settings%pos_l,:RTI%nposterior(new_target(i_cluster)),new_target(i_cluster)) + RTI%logZp(new_target(i_cluster)) -logZp
+            RTI%equals(settings%p_w,:RTI%nequals(new_target(i_cluster)),new_target(i_cluster)) = RTI%equals(settings%p_w,:RTI%nequals(new_target(i_cluster)),new_target(i_cluster)) + RTI%logZp(new_target(i_cluster)) -logZp
+            RTI%posterior(settings%pos_w,:RTI%nposterior(new_target(i_cluster)),new_target(i_cluster)) = RTI%posterior(settings%pos_w,:RTI%nposterior(new_target(i_cluster)),new_target(i_cluster)) + RTI%logZp(new_target(i_cluster)) -logZp
         end do
 
     end subroutine add_cluster
@@ -776,6 +776,7 @@ module run_time_module
                 if (sum(RTI%nlive) < nlive) then
                     call add_point(point,RTI%live,RTI%nlive,cluster_add)                             ! Add the new live point to the live points
                     call find_min_loglikelihoods(settings,RTI)                                       ! Find the new minimum likelihoods
+                    replace_point = .true.                                                           ! A successful spawn, even if nlive is growing
                 end if
             end if
         else
