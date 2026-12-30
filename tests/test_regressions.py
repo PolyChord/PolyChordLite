@@ -27,3 +27,13 @@ def test_increasing_nlives(tmp_path):
                          **options(tmp_path))
     assert ns.nlive.max() == 200
     assert abs(ns.logZ() + nDims * np.log(2)) < 5 * ns.logZ(200).std()
+
+
+@pytest.mark.parametrize('name', ['prior', 'dumper'])
+def test_callback_exceptions(tmp_path, name):
+    def callback(*args):
+        raise RuntimeError(f'{name} failed')
+    kwargs = options(tmp_path, nlive=50, max_ndead=10, compression_factor=0.0)
+    kwargs[name] = callback
+    with pytest.raises(RuntimeError, match=f'{name} failed'):
+        pypolychord.run(gaussian, 2, **kwargs)
