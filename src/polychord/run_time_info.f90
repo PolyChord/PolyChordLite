@@ -776,6 +776,7 @@ module run_time_module
                 if (sum(RTI%nlive) < nlive) then
                     call add_point(point,RTI%live,RTI%nlive,cluster_add)                             ! Add the new live point to the live points
                     call find_min_loglikelihoods(settings,RTI)                                       ! Find the new minimum likelihoods
+                    replace_point = .true.                                                           ! A successful spawn, even if nlive is growing
                 end if
             end if
         else
