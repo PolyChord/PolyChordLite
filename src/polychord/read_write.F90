@@ -582,7 +582,7 @@ module read_write_module
                     else
 
                         ! Open the weighted cluster posterior file
-                        open(write_posterior_unit,file=trim(posterior_file(settings,.true.,.true.,i_cluster+RTI%ncluster)))
+                        open(write_posterior_unit,file=trim(posterior_file(settings,.true.,.true.,i_cluster)))
 
                         ! Print out the posterior for the dead clusters
                         do i_post = 1,RTI%nposterior_dead(ordering(i_cluster)-RTI%ncluster)

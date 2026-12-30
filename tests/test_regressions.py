@@ -92,3 +92,9 @@ def test_cluster_posterior_logl(tmp_path):
             data = np.loadtxt(clusters / name)
             logL = [twin_gaussian(theta) for theta in data[:, 2:4]]
             np.testing.assert_allclose(-data[:, 1] / 2, logL, atol=1e-8)
+
+
+def test_no_leftover_temp_cluster_files(tmp_path):
+    pypolychord.run(twin_gaussian, 2, nlive=200, **options(tmp_path))
+    clusters = tmp_path / 'clusters'
+    assert not list(clusters.glob('*temp*'))
