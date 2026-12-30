@@ -82,3 +82,13 @@ def test_callback_refcounts_after_exception(tmp_path):
                 sys.getrefcount(dumper))
     assert after_ok == tuple(c + 1 for c in before)
     del keep
+
+
+def test_cluster_posterior_logl(tmp_path):
+    pypolychord.run(twin_gaussian, 2, nlive=200, **options(tmp_path))
+    clusters = tmp_path / 'clusters'
+    for i in [1, 2]:
+        for name in [f'test_{i}.txt', f'test_{i}_equal_weights.txt']:
+            data = np.loadtxt(clusters / name)
+            logL = [twin_gaussian(theta) for theta in data[:, 2:4]]
+            np.testing.assert_allclose(-data[:, 1] / 2, logL, atol=1e-8)
